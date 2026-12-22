@@ -1,16 +1,25 @@
-// Service Worker for cou-ping.
-// Scope: "/" (served from /sw.js). Push delivery via FCM will be wired in later;
-// for now this handles generic Web Push payloads and notification clicks.
+// cou-ping の Service Worker（/sw.js、スコープは "/"）。
+// 今はWeb Pushの受信と通知タップだけを扱う。FCMとの接続は通知機能のPRで行う。
 
+// install: 新しい sw.js がダウンロードされたときに1回呼ばれる。
+// 通常、新しいService Workerは「待機中(waiting)」になり、古いService Workerが
+// 動いているタブがすべて閉じられるまで有効にならない。
+// skipWaiting() はこの待機を飛ばし、すぐに有効化(activate)へ進める。
+// このService Workerはキャッシュを持たないので、古い版と新しい版が混ざっても問題がない。
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
+// activate: 有効化されたときに呼ばれる。
+// clients.claim() で、すでに開いているページもすぐにこのService Workerの管理下に置く。
+// （これがないと、初回はページを再読み込みするまで管理下に入らない）
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-// Expected payload (JSON): { title, body, url? }
+// push: サーバーから(FCMなどのPushサービス経由で)Push通知が届いたときに呼ばれる。
+// アプリを閉じていてもブラウザ/OSがService Workerを起こして実行する。
+// 想定するペイロード(JSON): { title, body, url? }
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
@@ -32,8 +41,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
-// Open (or focus) the app at the URL carried by the notification,
-// e.g. the coupon detail page.
+// notificationclick: 表示した通知をユーザーがタップしたときに呼ばれる。
+// 通知に入れた url（例: クーポン詳細画面）を開く。すでに開いていればそのタブを前面に出す。
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const targetUrl = new URL(
