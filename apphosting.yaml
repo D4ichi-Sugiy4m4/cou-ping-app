@@ -1,0 +1,8 @@
+# Firebase App Hosting の設定
+# https://firebase.google.com/docs/app-hosting/configure
+runConfig:
+  # アクセスがないときはインスタンスを0にして、料金を抑える（初回アクセスは起動待ちで少し遅くなる）
+  minInstances: 0
+  # 同時に動かすインスタンスの上限。利用者は10人程度なので小さく抑え、
+  # 大量アクセスを受けても料金が膨らみすぎないようにする
+  maxInstances: 2
