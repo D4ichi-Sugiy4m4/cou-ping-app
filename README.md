@@ -46,7 +46,13 @@ public/
   sw.js               Service Worker（push / notificationclick）
   icons/              PWAアイコン（192px / 512px / maskable）
 design/               アイコンの元データ（SVG）
+functions/            Cloud Functions（別パッケージ。予算超過時の課金自動停止など）
+docs/                 運用手順
 ```
+
+## 運用
+
+- [予算超過時の課金自動停止（キルスイッチ）](docs/billing-kill-switch.md)
 
 ## 注意
 
