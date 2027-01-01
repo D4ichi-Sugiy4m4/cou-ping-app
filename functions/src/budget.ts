@@ -10,7 +10,11 @@ export interface BudgetNotification {
   // 予算の金額
   budgetAmount?: number;
   currencyCode?: string;
-  // 超えたしきい値（0.5 = 50%）。超えていないときは含まれない
+  // 超えたしきい値を、予算に対する割合で表したもの（0.5 = 50%、1.0 = 100%）。
+  // 予算に設定したしきい値のうち、超えた中で一番大きいものが入る。
+  // しきい値を100%より上（例: 120%）に設定していれば 1.2 のように1を超えることもある。
+  // どのしきい値も超えていないときは含まれない。
+  // この関数の判定には使っていない（costAmount と budgetAmount で判定する）。
   alertThresholdExceeded?: number;
   costIntervalStart?: string;
 }

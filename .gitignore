@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# firebase（プロジェクトIDを含むため）
+.firebaserc
+
 # firebase functions
 /functions/node_modules/
 /functions/lib/

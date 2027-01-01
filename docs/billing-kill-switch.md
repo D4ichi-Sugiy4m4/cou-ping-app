@@ -25,14 +25,24 @@ Cloud Billing の予算（500円）
 
 ## セットアップ
 
-以下は手元のPCで、プロジェクトのオーナー権限を持つアカウントで実行します。`PROJECT_ID` は自分のプロジェクトIDに置き換えてください。
+以下は手元のPCで、プロジェクトのオーナー権限を持つアカウントで実行します。
+
+最初に、プロジェクトIDをシェルの変数に入れておきます。以降のコマンドはこの変数を使うので、そのままコピーして実行できます。
+
+```bash
+export PROJECT_ID=<自分のプロジェクトID>
+```
+
+プロジェクトIDは、リポジトリにはコミットしません。`firebase use --add` が作る `.firebaserc` と、`functions/.env.<プロジェクトID>` は、どちらもGitの対象外にしてあります。
+
+なお、プロジェクトIDは秘密の値ではありません。App HostingのURL（`...--<プロジェクトID>.<リージョン>.hosted.app`）や、ブラウザに配るFirebaseの設定にも含まれます。そのため、Secret Managerでは管理しません。
 
 ### 1. Firebase CLI の準備
 
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase use --add PROJECT_ID
+firebase use --add "$PROJECT_ID"
 npm --prefix functions install
 ```
 
@@ -42,23 +52,25 @@ npm --prefix functions install
 gcloud services enable cloudbilling.googleapis.com pubsub.googleapis.com \
   cloudfunctions.googleapis.com run.googleapis.com eventarc.googleapis.com \
   cloudbuild.googleapis.com artifactregistry.googleapis.com \
-  --project PROJECT_ID
+  --project "$PROJECT_ID"
 ```
 
 ### 3. 専用サービスアカウントの作成と権限付与
 
+関数は専用のサービスアカウントで動かします。`firebase deploy` では自動で作られないため、デプロイの前に作っておきます（ないとデプロイが失敗します）。
+
 ```bash
 gcloud iam service-accounts create billing-kill-switch \
-  --display-name "Billing kill switch" --project PROJECT_ID
+  --display-name "Billing kill switch" --project "$PROJECT_ID"
 
-SA=billing-kill-switch@PROJECT_ID.iam.gserviceaccount.com
+SA=billing-kill-switch@$PROJECT_ID.iam.gserviceaccount.com
 
 # プロジェクトの支払い管理者: 請求先アカウントの付け外しができる
-gcloud projects add-iam-policy-binding PROJECT_ID \
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$SA" --role roles/billing.projectManager
 
 # Pub/Sub の通知で関数を呼び出せるようにする
-gcloud projects add-iam-policy-binding PROJECT_ID \
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:$SA" --role roles/run.invoker
 ```
 
@@ -67,7 +79,7 @@ gcloud projects add-iam-policy-binding PROJECT_ID \
 最初は、予算に達しても止めずにログを出すだけの「ドライラン」でデプロイします。
 
 ```bash
-echo "KILL_SWITCH_DRY_RUN=true" > functions/.env.PROJECT_ID   # .env* はGitの対象外
+echo "KILL_SWITCH_DRY_RUN=true" > "functions/.env.$PROJECT_ID"   # .env* はGitの対象外
 firebase deploy --only functions
 ```
 
@@ -84,7 +96,7 @@ Google Cloud コンソールの「お支払い」→「予算とアラート」�
 予算超過を装ったテストメッセージを送ります。
 
 ```bash
-gcloud pubsub topics publish billing-budget-alerts --project PROJECT_ID \
+gcloud pubsub topics publish billing-budget-alerts --project "$PROJECT_ID" \
   --message '{"budgetDisplayName":"test","costAmount":600,"budgetAmount":500,"currencyCode":"JPY"}'
 ```
 
@@ -93,7 +105,7 @@ Firebase コンソールの Functions のログに、`DRY RUN: billing would be 
 ### 7. 本番の設定に切り替え
 
 ```bash
-rm functions/.env.PROJECT_ID
+rm "functions/.env.$PROJECT_ID"
 firebase deploy --only functions
 ```
 

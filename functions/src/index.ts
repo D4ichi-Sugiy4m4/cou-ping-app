@@ -38,7 +38,10 @@ export const stopBillingOnBudgetExceeded = onMessagePublished<BudgetNotification
   {
     topic: "billing-budget-alerts",
     region: "asia-northeast1",
-    // 請求先を外す権限（プロジェクトの支払い管理者）だけを持たせた専用のサービスアカウント
+    // 請求先を外す権限（プロジェクトの支払い管理者）だけを持たせた専用のサービスアカウント。
+    // デプロイでは自動で作られないので、事前に作成しておく必要がある
+    // （手順: docs/billing-kill-switch.md の「3. 専用サービスアカウントの作成と権限付与」）。
+    // "名前@" と書くと、デプロイ時に "名前@<プロジェクトID>.iam.gserviceaccount.com" に展開される。
     serviceAccount: "billing-kill-switch@",
     maxInstances: 1,
     // 失敗しても再試行しない。予算の通知は1日に何度も届くので、次の通知で再度判定される
